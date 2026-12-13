@@ -15,7 +15,13 @@ import com.example.core.TransactionSource
 import com.example.core.TransactionType
 import com.example.data.LedgerRepository
 import com.example.sms.NotificationHelper
+import com.example.ui.auth.clearCredentialSession
+import androidx.credentials.CredentialManager
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
+import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -292,6 +298,39 @@ class LedgerViewModel(
         } else {
             urgent.forEach { eval ->
                 NotificationHelper.showReminderDue(context, eval.reminder, eval.daysRemaining)
+            }
+        }
+    }
+
+    fun deleteAllData(successMessage: String) {
+        viewModelScope.launch {
+            repository.deleteAllUserData(currentUserId)
+            _toastEvents.tryEmit(successMessage)
+        }
+    }
+
+    fun deleteAccount(
+        credentialManager: CredentialManager,
+        successMessage: String,
+        recentLoginRequiredMessage: String
+    ) {
+        viewModelScope.launch {
+            try {
+                repository.deleteAllUserData(currentUserId)
+                val user = Firebase.auth.currentUser
+                if (user != null) {
+                    user.delete().await()
+                }
+                clearCredentialSession(credentialManager)
+                _toastEvents.tryEmit(successMessage)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: FirebaseAuthRecentLoginRequiredException) {
+                Log.w(TAG, "Recent login required before deleting account", e)
+                _toastEvents.tryEmit(recentLoginRequiredMessage)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to delete account", e)
+                _toastEvents.tryEmit(e.localizedMessage ?: recentLoginRequiredMessage)
             }
         }
     }

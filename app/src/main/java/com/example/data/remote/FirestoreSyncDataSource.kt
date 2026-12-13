@@ -250,4 +250,30 @@ class FirestoreSyncDataSource(
             Result.failure(e)
         }
     }
+
+    suspend fun deleteAllUserData(userId: String): Result<Unit> {
+        var currentPath = "users/$userId"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId) { "Signed-in user mismatch" }
+            val userDoc = db.collection("users").document(uid)
+            val subcollections = listOf("transactions", "budgets", "reminders")
+            for (sub in subcollections) {
+                currentPath = "users/$uid/$sub"
+                val snapshot = userDoc.collection(sub).get().await()
+                val docs = snapshot.documents
+                for (chunk in docs.chunked(450)) {
+                    val batch = db.batch()
+                    chunk.forEach { batch.delete(it.reference) }
+                    batch.commit().await()
+                }
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, currentPath)
+            Result.failure(e)
+        }
+    }
 }

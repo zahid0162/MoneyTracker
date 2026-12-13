@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">MoneyTrack</string>
+    <string name="notification_listener_label">MoneyTrack بینک الرٹس</string>
+    <string name="auth_headline">خودکار مالی وضاحت</string>
+    <string name="auth_subtitle">بینک کے ایس ایم ایس الرٹس خودکار طریقے سے محفوظ کریں، زمرہ جاتی حدود مقرر کریں اور قرض کی آخری تاریخ کبھی نہ بھولیں۔</string>
+    <string name="sign_in_google">Google کے ساتھ سائن ان کریں</string>
+    <string name="nav_dashboard">جائزہ</string>
+    <string name="nav_transactions">سرگرمی</string>
+    <string name="nav_budgets">بجٹ</string>
+    <string name="nav_reminders">یاددہانیاں</string>
+    <string name="nav_profile">پروفائل</string>
+    <string name="sms_listener_title">بینک میسج سننے والا</string>
+    <string name="budget_channel_name">بجٹ حد الرٹس</string>
+    <string name="budget_channel_desc">جب اخراجات مقررہ بجٹ حد سے قریب یا زیادہ ہوں تو الرٹ۔</string>
+    <string name="reminder_channel_name">قرض اور بل یاددہانیاں</string>
+    <string name="reminder_channel_desc">آنے والی قرض کی ادائیگیوں اور بلوں کی یاددہانیاں۔</string>
+</resources>

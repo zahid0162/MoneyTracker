@@ -50,17 +50,18 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.R
+import com.example.ui.i18n.LocalAppStrings
 
 @Composable
 fun AuthScreen(
     onAuthSuccess: () -> Unit
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
     var isLoading by remember { mutableStateOf(false) }
@@ -146,12 +147,12 @@ fun AuthScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = stringResource(id = R.string.app_name),
+                                text = strings.appName,
                                 style = MaterialTheme.typography.headlineSmall,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
-                                text = "Smart Expense Tracker",
+                                text = strings.tagline,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -161,12 +162,12 @@ fun AuthScreen(
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = stringResource(id = R.string.auth_headline),
+                        text = strings.authHeadline,
                         style = MaterialTheme.typography.displaySmall,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = stringResource(id = R.string.auth_subtitle),
+                        text = strings.authSubtitle,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -175,18 +176,18 @@ fun AuthScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     FeatureRow(
                         icon = Icons.Filled.Sms,
-                        title = "Automatic Bank SMS Parsing",
-                        subtitle = "Extracts merchant, amount, card digits & category in real time."
+                        title = strings.featureSmsTitle,
+                        subtitle = strings.featureSmsSub
                     )
                     FeatureRow(
                         icon = Icons.Filled.NotificationsActive,
-                        title = "Category Limits & Debt Reminders",
-                        subtitle = "Instant alerts when spending exceeds caps or a due date nears."
+                        title = strings.featureBudgetTitle,
+                        subtitle = strings.featureBudgetSub
                     )
                     FeatureRow(
                         icon = Icons.Filled.Shield,
-                        title = "Private & Secure Cloud Sync",
-                        subtitle = "Transactions are stored safely on your device and backed up to your account."
+                        title = strings.featureSyncTitle,
+                        subtitle = strings.featureSyncSub
                     )
                 }
 
@@ -251,7 +252,7 @@ fun AuthScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = stringResource(id = R.string.sign_in_google),
+                            text = strings.signInGoogle,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }

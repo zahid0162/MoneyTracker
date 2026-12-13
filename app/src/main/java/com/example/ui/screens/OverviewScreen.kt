@@ -48,6 +48,7 @@ import com.example.ui.LedgerUiState
 import com.example.ui.components.CashFlowTrendChart
 import com.example.ui.components.CategoryDonutChart
 import com.example.ui.components.formatCurrency
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.MonoFontFamily
 
 @Composable
@@ -63,6 +64,7 @@ fun OverviewScreen(
     onNavigateToActivity: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     val summary = state.summary
     val exceededBudgets = summary.budgetEvaluations.filter { it.isExceeded || it.isApproaching }
     val urgentReminders = summary.reminderEvaluations.filter { it.isOverdue || it.isDueSoon }
@@ -101,7 +103,7 @@ fun OverviewScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Monthly Net Cashflow",
+                                text = strings.monthlyNetCashflow,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -123,7 +125,7 @@ fun OverviewScreen(
                             shape = RoundedCornerShape(999.dp)
                         ) {
                             Text(
-                                text = "${summary.savingsRatePct}% saved",
+                                text = "${summary.savingsRatePct}${strings.savedSuffix}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -136,13 +138,13 @@ fun OverviewScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         MetricMiniPill(
-                            label = "Income",
+                            label = strings.incomeLabel,
                             value = formatCurrency(summary.totalIncomeThisMonth),
                             isIncome = true,
                             modifier = Modifier.weight(1f)
                         )
                         MetricMiniPill(
-                            label = "Expenses",
+                            label = strings.expensesLabel,
                             value = formatCurrency(summary.totalSpentThisMonth),
                             isIncome = false,
                             modifier = Modifier.weight(1f)
@@ -157,13 +159,14 @@ fun OverviewScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     exceededBudgets.take(2).forEach { eval ->
+                        val cat = strings.localizeCategory(eval.budget.category)
                         AlertStripCard(
                             title = if (eval.isExceeded) {
-                                "${eval.budget.category} limit exceeded (${eval.utilizationPct}%)"
+                                "$cat ${strings.limitExceededPrefix} (${eval.utilizationPct}%)"
                             } else {
-                                "${eval.budget.category} nearing limit (${eval.utilizationPct}%)"
+                                "$cat ${strings.nearingLimitPrefix} (${eval.utilizationPct}%)"
                             },
-                            subtitle = "${formatCurrency(eval.spentAmount)} of ${formatCurrency(eval.budget.limitAmount)} monthly cap",
+                            subtitle = "${formatCurrency(eval.spentAmount)} / ${formatCurrency(eval.budget.limitAmount)}",
                             isCritical = eval.isExceeded,
                             onClick = onNavigateToBudgets,
                             tag = "budget_alert_card_${eval.budget.category}"
@@ -171,13 +174,14 @@ fun OverviewScreen(
                     }
                     urgentReminders.take(2).forEach { remEval ->
                         val dueLabel = when {
-                            remEval.isOverdue -> "Overdue by ${-remEval.daysRemaining}d"
-                            remEval.daysRemaining == 0 -> "Due today"
-                            else -> "Due in ${remEval.daysRemaining}d"
+                            remEval.isOverdue -> "${strings.overdueByPrefix} ${-remEval.daysRemaining}${strings.daysUnit}"
+                            remEval.daysRemaining == 0 -> strings.dueToday
+                            else -> "${strings.dueInPrefix} ${remEval.daysRemaining}${strings.daysUnit}"
                         }
+                        val kindLabel = if (remEval.reminder.kind.name == "DEBT") strings.debtKind else strings.recurringKind
                         AlertStripCard(
                             title = "${remEval.reminder.title} • $dueLabel",
-                            subtitle = "${remEval.reminder.kind.name.lowercase().replaceFirstChar { it.uppercase() }} • ${formatCurrency(remEval.reminder.amount)}",
+                            subtitle = "$kindLabel • ${formatCurrency(remEval.reminder.amount)}",
                             isCritical = remEval.isOverdue,
                             onClick = onNavigateToReminders,
                             tag = "reminder_alert_card_${remEval.reminder.id}"
@@ -222,13 +226,13 @@ fun OverviewScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
-                                    text = "Bank Message Listener",
+                                    text = strings.bankMessageListener,
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "${summary.smsAutoCapturedCount} auto-captured • " +
-                                        if (smsPermissionGranted) "SMS Active" else "SMS Permission Needed",
+                                    text = "${summary.smsAutoCapturedCount} ${strings.autoCapturedSuffix} • " +
+                                        if (smsPermissionGranted) strings.smsActive else strings.smsPermissionNeeded,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = if (smsPermissionGranted) {
                                         MaterialTheme.colorScheme.primary
@@ -252,7 +256,7 @@ fun OverviewScreen(
                                     .weight(1f)
                                     .testTag("enable_sms_button")
                             ) {
-                                Text("Enable SMS")
+                                Text(strings.enableSms, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         if (!notificationListenerEnabled) {
@@ -263,7 +267,7 @@ fun OverviewScreen(
                                     .weight(1f)
                                     .testTag("enable_notif_listener_button")
                             ) {
-                                Text("Bank Notifs", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(strings.bankNotifs, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         Button(
@@ -277,7 +281,7 @@ fun OverviewScreen(
                                 .weight(1f)
                                 .testTag("import_sms_button")
                         ) {
-                            Text("Import SMS", maxLines = 1)
+                            Text(strings.importSms, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -325,7 +329,7 @@ fun OverviewScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Recent Transactions",
+                    text = strings.recentTransactions,
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground
                 )
@@ -338,14 +342,14 @@ fun OverviewScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "See all",
+                        text = strings.seeAll,
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = "View all activity",
+                        contentDescription = strings.seeAll,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )
@@ -363,7 +367,7 @@ fun OverviewScreen(
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
                 ) {
                     Text(
-                        text = "No transactions captured yet. Enable automatic SMS capture or tap + to add your first transaction.",
+                        text = strings.noTransactionsYet,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp)

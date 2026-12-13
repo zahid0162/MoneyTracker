@@ -34,6 +34,7 @@ import com.example.core.BudgetEvaluation
 import com.example.core.CategoryBudget
 import com.example.ui.components.BudgetProgressBar
 import com.example.ui.components.formatCurrency
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.MonoFontFamily
 
 @Composable
@@ -43,6 +44,7 @@ fun BudgetsScreen(
     onDeleteBudget: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     val totalLimit = evaluations.sumOf { it.budget.limitAmount }
     val totalSpent = evaluations.sumOf { it.spentAmount }
 
@@ -66,14 +68,14 @@ fun BudgetsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Monthly Category Limits",
+                            text = strings.monthlyCategoryLimits,
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "${formatCurrency(totalSpent)} spent across ${formatCurrency(totalLimit)} budgeted",
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = "${formatCurrency(totalSpent)} / ${formatCurrency(totalLimit)}",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = MonoFontFamily),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -84,7 +86,7 @@ fun BudgetsScreen(
                     ) {
                         Icon(Icons.Filled.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Limit")
+                        Text(strings.limitButton)
                     }
                 }
             }
@@ -104,12 +106,12 @@ fun BudgetsScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "No category spending limits yet",
+                            text = strings.noLimitsYet,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Set a monthly cap for Food, Shopping, Transport, or Bills. MoneyTrack alerts you automatically when incoming bank SMS charges cross your threshold.",
+                            text = strings.noLimitsSub,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -136,6 +138,7 @@ private fun BudgetCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val badgeContainer = when {
         evaluation.isExceeded -> MaterialTheme.colorScheme.errorContainer
         evaluation.isApproaching -> MaterialTheme.colorScheme.secondaryContainer
@@ -147,9 +150,9 @@ private fun BudgetCard(
         else -> MaterialTheme.colorScheme.onPrimaryContainer
     }
     val statusText = when {
-        evaluation.isExceeded -> "EXCEEDED (${evaluation.utilizationPct}%)"
-        evaluation.isApproaching -> "WARNING (${evaluation.utilizationPct}%)"
-        else -> "${evaluation.utilizationPct}% USED"
+        evaluation.isExceeded -> "${strings.exceededTag} (${evaluation.utilizationPct}%)"
+        evaluation.isApproaching -> "${strings.warningTag} (${evaluation.utilizationPct}%)"
+        else -> "${evaluation.utilizationPct}% ${strings.usedTag}"
     }
 
     Surface(
@@ -175,7 +178,7 @@ private fun BudgetCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = evaluation.budget.category,
+                        text = strings.localizeCategory(evaluation.budget.category),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -207,7 +210,7 @@ private fun BudgetCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Alert threshold at ${evaluation.budget.alertThresholdPct}%",
+                    text = "${strings.alertThresholdAt} ${evaluation.budget.alertThresholdPct}%",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

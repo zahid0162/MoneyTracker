@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">MoneyTrack</string>
+    <string name="notification_listener_label">تنبيهات MoneyTrack البنكية</string>
+    <string name="auth_headline">وضوح مالي تلقائي</string>
+    <string name="auth_subtitle">التقط رسائل البنك تلقائياً، واضبط حدود الفئات، ولا تفوّت مواعيد استحقاق الديون.</string>
+    <string name="sign_in_google">تسجيل الدخول باستخدام Google</string>
+    <string name="nav_dashboard">نظرة عامة</string>
+    <string name="nav_transactions">النشاط</string>
+    <string name="nav_budgets">الميزانيات</string>
+    <string name="nav_reminders">التذكيرات</string>
+    <string name="nav_profile">الملف الشخصي</string>
+    <string name="sms_listener_title">مستمع رسائل البنك</string>
+    <string name="budget_channel_name">تنبيهات حد الميزانية</string>
+    <string name="budget_channel_desc">تنبيهات عند اقتراب أو تجاوز حد إنفاق الفئة.</string>
+    <string name="reminder_channel_name">تذكيرات الديون والفواتير</string>
+    <string name="reminder_channel_desc">مواعيد استحقاق الديون والدفعات المتكررة القادمة.</string>
+</resources>

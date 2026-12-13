@@ -8,6 +8,7 @@
     <string name="nav_transactions">Activity</string>
     <string name="nav_budgets">Budgets</string>
     <string name="nav_reminders">Reminders</string>
+    <string name="nav_profile">Profile</string>
     <string name="sms_listener_title">Bank Message Listener</string>
     <string name="budget_channel_name">Budget Threshold Alerts</string>
     <string name="budget_channel_desc">Alerts when spending approaches or exceeds a category budget limit.</string>

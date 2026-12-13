@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.example.core.BudgetEvaluation
 import com.example.core.CategoryBreakdown
 import com.example.core.DailySpendPoint
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.ChartPalette
 import com.example.ui.theme.MonoFontFamily
 import java.text.NumberFormat
@@ -52,6 +53,7 @@ fun CashFlowTrendChart(
     points: List<DailySpendPoint>,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     val spendColor = MaterialTheme.colorScheme.tertiary
     val incomeColor = MaterialTheme.colorScheme.primary
     val gridColor = MaterialTheme.colorScheme.outlineVariant
@@ -67,13 +69,13 @@ fun CashFlowTrendChart(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "7-Day Cashflow Pulse",
+                text = strings.cashflowTrendTitle,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                LegendDot(color = incomeColor, label = "In")
-                LegendDot(color = spendColor, label = "Out")
+                LegendDot(color = incomeColor, label = strings.legendIn)
+                LegendDot(color = spendColor, label = strings.legendOut)
             }
         }
         Spacer(modifier = Modifier.height(14.dp))
@@ -178,13 +180,14 @@ fun CategoryDonutChart(
     totalSpent: Double,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(modifier = modifier) {
         Text(
-            text = "Spending Breakdown",
+            text = strings.spendingBreakdownTitle,
             style = MaterialTheme.typography.titleMedium,
             color = onSurface
         )
@@ -198,7 +201,7 @@ fun CategoryDonutChart(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No expenses logged this month yet.",
+                    text = strings.noExpensesMonth,
                     style = MaterialTheme.typography.bodyMedium,
                     color = onSurfaceVariant
                 )
@@ -239,7 +242,7 @@ fun CategoryDonutChart(
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "SPENT",
+                            text = strings.spentCaps,
                             style = MaterialTheme.typography.labelSmall,
                             color = onSurfaceVariant
                         )
@@ -278,7 +281,7 @@ fun CategoryDonutChart(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = item.category,
+                                    text = strings.localizeCategory(item.category),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = onSurface,
                                     maxLines = 1,

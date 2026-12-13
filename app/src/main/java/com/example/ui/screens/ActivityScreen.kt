@@ -55,16 +55,17 @@ import com.example.core.LedgerTransaction
 import com.example.core.TransactionSource
 import com.example.core.TransactionType
 import com.example.ui.components.formatCurrency
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.MonoFontFamily
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private enum class ActivityFilter(val label: String) {
-    ALL("All"),
-    EXPENSES("Expenses"),
-    INCOME("Income"),
-    AUTO_CAPTURED("SMS / Notif")
+private enum class ActivityFilter {
+    ALL,
+    EXPENSES,
+    INCOME,
+    AUTO_CAPTURED
 }
 
 @Composable
@@ -74,6 +75,7 @@ fun ActivityScreen(
     onOpenImportSms: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(ActivityFilter.ALL) }
 
@@ -103,7 +105,7 @@ fun ActivityScreen(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Search merchant, bank, or category") },
+                placeholder = { Text(strings.searchHint) },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
@@ -121,10 +123,16 @@ fun ActivityScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ActivityFilter.entries.forEach { option ->
+                    val label = when (option) {
+                        ActivityFilter.ALL -> strings.filterAll
+                        ActivityFilter.EXPENSES -> strings.filterExpenses
+                        ActivityFilter.INCOME -> strings.filterIncome
+                        ActivityFilter.AUTO_CAPTURED -> strings.filterAutoCaptured
+                    }
                     FilterChip(
                         selected = filter == option,
                         onClick = { filter = option },
-                        label = { Text(option.label) },
+                        label = { Text(label) },
                         modifier = Modifier.testTag("filter_${option.name.lowercase()}")
                     )
                 }
@@ -147,7 +155,7 @@ fun ActivityScreen(
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.img_sms_pulse_1797147799492),
-                            contentDescription = "Automated bank SMS vault illustration",
+                            contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -155,12 +163,12 @@ fun ActivityScreen(
                                 .clip(RoundedCornerShape(16.dp))
                         )
                         Text(
-                            text = "No matching transactions",
+                            text = strings.noMatchingTx,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Incoming bank SMS alerts are captured automatically, or you can paste a bank message to import it now.",
+                            text = strings.noMatchingTxSub,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -169,7 +177,7 @@ fun ActivityScreen(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.testTag("empty_activity_import_sms")
                         ) {
-                            Text("Import from SMS")
+                            Text(strings.importFromSms)
                         }
                     }
                 }
@@ -192,6 +200,7 @@ private fun TransactionCard(
     tx: LedgerTransaction,
     onDelete: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var expanded by remember { mutableStateOf(false) }
     val dateFormatter = remember { SimpleDateFormat("MMM d, h:mm a", Locale.US) }
     val isIncome = tx.type == TransactionType.INCOME
@@ -245,7 +254,7 @@ private fun TransactionCard(
                     )
                     val cardSuffix = if (tx.accountLast4.isNotBlank()) " •••• ${tx.accountLast4}" else ""
                     Text(
-                        text = "${tx.category} • ${tx.bankName}$cardSuffix",
+                        text = "${strings.localizeCategory(tx.category)} • ${tx.bankName}$cardSuffix",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -289,7 +298,7 @@ private fun TransactionCard(
                         .padding(top = 10.dp)
                 ) {
                     Text(
-                        text = "Original Message: ${tx.rawMessage}",
+                        text = "${strings.originalMessagePrefix} ${tx.rawMessage}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(10.dp)

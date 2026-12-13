@@ -3,16 +3,19 @@ package com.example
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,6 +42,7 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.EventRepeat
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -58,8 +62,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -68,11 +74,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.credentials.CredentialManager
@@ -88,6 +95,9 @@ import com.example.core.CategoryBudget
 import com.example.core.TransactionSource
 import com.example.data.LedgerRepository
 import com.example.data.local.LedgerDatabase
+import com.example.data.local.ThemeMode
+import com.example.data.local.UserPreferences
+import com.example.data.local.UserPreferencesRepository
 import com.example.data.remote.FirestoreSyncDataSource
 import com.example.sms.BankNotificationListenerService
 import com.example.sms.NotificationHelper
@@ -99,42 +109,89 @@ import com.example.ui.components.AddTransactionDialog
 import com.example.ui.components.BudgetEditorDialog
 import com.example.ui.components.ImportBankSmsDialog
 import com.example.ui.components.ReminderEditorDialog
+import com.example.ui.i18n.AppStrings
+import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.stringsFor
 import com.example.ui.screens.ActivityScreen
 import com.example.ui.screens.BudgetsScreen
 import com.example.ui.screens.OverviewScreen
+import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.RemindersScreen
 import com.example.ui.theme.LedgerPulseTheme
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         NotificationHelper.ensureChannels(this)
+        val prefsRepo = UserPreferencesRepository(applicationContext)
         setContent {
-            LedgerPulseTheme(darkTheme = true) {
-                AppContent()
+            val prefs by prefsRepo.preferencesFlow.collectAsStateWithLifecycle(initialValue = UserPreferences())
+            val isDark = when (prefs.themeMode) {
+                ThemeMode.DARK -> true
+                ThemeMode.LIGHT -> false
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            }
+            SideEffect {
+                enableEdgeToEdge(
+                    statusBarStyle = if (isDark) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (isDark) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    }
+                )
+            }
+            val strings = stringsFor(prefs.language)
+            val layoutDirection = if (prefs.language.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+            CompositionLocalProvider(
+                LocalAppStrings provides strings,
+                LocalLayoutDirection provides layoutDirection
+            ) {
+                LedgerPulseTheme(darkTheme = isDark) {
+                    AppContent(
+                        prefs = prefs,
+                        prefsRepo = prefsRepo
+                    )
+                }
             }
         }
     }
 }
 
 private enum class MainTab(
-    val labelRes: Int,
     val icon: ImageVector,
     val testTag: String
 ) {
-    OVERVIEW(R.string.nav_dashboard, Icons.Filled.Dashboard, "nav_overview"),
-    ACTIVITY(R.string.nav_transactions, Icons.AutoMirrored.Filled.ReceiptLong, "nav_activity"),
-    BUDGETS(R.string.nav_budgets, Icons.Filled.AccountBalanceWallet, "nav_budgets"),
-    REMINDERS(R.string.nav_reminders, Icons.Filled.EventRepeat, "nav_reminders")
+    OVERVIEW(Icons.Filled.Dashboard, "nav_overview"),
+    ACTIVITY(Icons.AutoMirrored.Filled.ReceiptLong, "nav_activity"),
+    BUDGETS(Icons.Filled.AccountBalanceWallet, "nav_budgets"),
+    REMINDERS(Icons.Filled.EventRepeat, "nav_reminders"),
+    PROFILE(Icons.Filled.Person, "nav_profile");
+
+    fun label(strings: AppStrings): String = when (this) {
+        OVERVIEW -> strings.navOverview
+        ACTIVITY -> strings.navActivity
+        BUDGETS -> strings.navBudgets
+        REMINDERS -> strings.navReminders
+        PROFILE -> strings.navProfile
+    }
 }
 
 @Composable
-fun AppContent() {
+fun AppContent(
+    prefs: UserPreferences = UserPreferences(),
+    prefsRepo: UserPreferencesRepository? = null
+) {
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
 
     DisposableEffect(Unit) {
@@ -152,7 +209,10 @@ fun AppContent() {
         key(user.uid) {
             LedgerMainShell(
                 currentUserId = user.uid,
-                userDisplayName = user.displayName ?: user.email ?: "Ledger User"
+                userDisplayName = user.displayName ?: user.email ?: "MoneyTrack User",
+                userEmail = user.email.orEmpty(),
+                prefs = prefs,
+                prefsRepo = prefsRepo
             )
         }
     }
@@ -162,9 +222,13 @@ fun AppContent() {
 @Composable
 private fun LedgerMainShell(
     currentUserId: String,
-    userDisplayName: String
+    userDisplayName: String,
+    userEmail: String,
+    prefs: UserPreferences,
+    prefsRepo: UserPreferencesRepository?
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
@@ -265,15 +329,21 @@ private fun LedgerMainShell(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column {
                                 Text(
-                                    text = stringResource(id = R.string.app_name),
+                                    text = if (selectedTab == MainTab.PROFILE) strings.profileTitle else strings.appName,
                                     style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onBackground
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                                Text(
-                                    text = userDisplayName,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                if (selectedTab != MainTab.PROFILE) {
+                                    Text(
+                                        text = userDisplayName,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     },
@@ -291,13 +361,13 @@ private fun LedgerMainShell(
                             ) {
                                 Icon(
                                     imageVector = if (synced) Icons.Filled.CloudDone else Icons.Filled.CloudOff,
-                                    contentDescription = if (synced) "Cloud synced" else "Local mode",
+                                    contentDescription = if (synced) strings.syncedLabel else strings.localLabel,
                                     tint = if (synced) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    text = if (synced) "Synced" else "Local",
+                                    text = if (synced) strings.syncedLabel else strings.localLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (synced) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -309,7 +379,7 @@ private fun LedgerMainShell(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Sms,
-                                contentDescription = "Import bank SMS"
+                                contentDescription = strings.importSms
                             )
                         }
                         IconButton(
@@ -323,7 +393,7 @@ private fun LedgerMainShell(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                                contentDescription = "Sign out"
+                                contentDescription = strings.logoutAction
                             )
                         }
                     }
@@ -335,16 +405,24 @@ private fun LedgerMainShell(
                         containerColor = MaterialTheme.colorScheme.surface
                     ) {
                         MainTab.entries.forEach { tab ->
+                            val label = tab.label(strings)
                             NavigationBarItem(
                                 selected = selectedTab == tab,
                                 onClick = { selectedTab = tab },
                                 icon = {
                                     Icon(
                                         imageVector = tab.icon,
-                                        contentDescription = stringResource(id = tab.labelRes)
+                                        contentDescription = label
                                     )
                                 },
-                                label = { Text(stringResource(id = tab.labelRes)) },
+                                label = {
+                                    Text(
+                                        text = label,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 modifier = Modifier.testTag(tab.testTag)
                             )
                         }
@@ -352,26 +430,28 @@ private fun LedgerMainShell(
                 }
             },
             floatingActionButton = {
-                FloatingActionButton(
-                    onClick = {
-                        when (selectedTab) {
-                            MainTab.BUDGETS -> {
-                                editingBudget = null
-                                showBudgetDialog = true
+                if (selectedTab != MainTab.PROFILE) {
+                    FloatingActionButton(
+                        onClick = {
+                            when (selectedTab) {
+                                MainTab.BUDGETS -> {
+                                    editingBudget = null
+                                    showBudgetDialog = true
+                                }
+                                MainTab.REMINDERS -> showReminderDialog = true
+                                else -> showAddTransaction = true
                             }
-                            MainTab.REMINDERS -> showReminderDialog = true
-                            else -> showAddTransaction = true
-                        }
-                    },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shape = CircleShape,
-                    modifier = Modifier.testTag("primary_add_fab")
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = "Add entry"
-                    )
+                        },
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        shape = CircleShape,
+                        modifier = Modifier.testTag("primary_add_fab")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = strings.addButton
+                        )
+                    }
                 }
             }
         ) { innerPadding ->
@@ -387,16 +467,24 @@ private fun LedgerMainShell(
                     ) {
                         Spacer(modifier = Modifier.weight(0.1f))
                         MainTab.entries.forEach { tab ->
+                            val label = tab.label(strings)
                             NavigationRailItem(
                                 selected = selectedTab == tab,
                                 onClick = { selectedTab = tab },
                                 icon = {
                                     Icon(
                                         imageVector = tab.icon,
-                                        contentDescription = stringResource(id = tab.labelRes)
+                                        contentDescription = label
                                     )
                                 },
-                                label = { Text(stringResource(id = tab.labelRes)) },
+                                label = {
+                                    Text(
+                                        text = label,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 modifier = Modifier.testTag(tab.testTag)
                             )
                         }
@@ -428,7 +516,7 @@ private fun LedgerMainShell(
                                     .widthIn(max = 840.dp)
                                     .fillMaxWidth()
                             ) {
-                                if (state.syncErrorMessage != null) {
+                                if (state.syncErrorMessage != null && selectedTab != MainTab.PROFILE) {
                                     Surface(
                                         color = MaterialTheme.colorScheme.secondaryContainer,
                                         shape = RoundedCornerShape(12.dp),
@@ -488,6 +576,43 @@ private fun LedgerMainShell(
                                         onAddReminder = { showReminderDialog = true },
                                         onTogglePaid = { viewModel.toggleReminderPaid(it) },
                                         onDeleteReminder = { viewModel.deleteReminder(it) }
+                                    )
+
+                                    MainTab.PROFILE -> ProfileScreen(
+                                        displayName = userDisplayName,
+                                        email = userEmail,
+                                        themeMode = prefs.themeMode,
+                                        language = prefs.language,
+                                        smsPermissionGranted = smsGranted,
+                                        notificationListenerEnabled = notifListenerEnabled,
+                                        onSelectThemeMode = { mode ->
+                                            scope.launch { prefsRepo?.setThemeMode(mode) }
+                                        },
+                                        onSelectLanguage = { lang ->
+                                            scope.launch { prefsRepo?.setLanguage(lang) }
+                                        },
+                                        onRequestSmsPermission = requestPermissionsAction,
+                                        onOpenNotificationSettings = {
+                                            context.startActivity(
+                                                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                                            )
+                                        },
+                                        onSignOut = {
+                                            signOutUser(
+                                                credentialManager = credentialManager,
+                                                scope = scope
+                                            )
+                                        },
+                                        onDeleteAllData = {
+                                            viewModel.deleteAllData(strings.allDataDeletedMsg)
+                                        },
+                                        onDeleteAccount = {
+                                            viewModel.deleteAccount(
+                                                credentialManager = credentialManager,
+                                                successMessage = strings.accountDeletedMsg,
+                                                recentLoginRequiredMessage = strings.recentLoginRequiredMsg
+                                            )
+                                        }
                                     )
                                 }
                             }

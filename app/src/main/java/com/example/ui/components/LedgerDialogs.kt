@@ -34,40 +34,42 @@ import com.example.core.DefaultCategories
 import com.example.core.ReminderCadence
 import com.example.core.ReminderKind
 import com.example.core.TransactionType
+import com.example.ui.i18n.LocalAppStrings
 
 @Composable
 fun ImportBankSmsDialog(
     onDismiss: () -> Unit,
     onParseSms: (sender: String, body: String) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var sender by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Import Bank Message") },
+        title = { Text(strings.importBankMessageTitle) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Paste a bank SMS or payment alert to extract the transaction or due-date reminder automatically.",
+                    text = strings.importBankMessageDesc,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     value = sender,
                     onValueChange = { sender = it },
-                    label = { Text("Bank / Sender (optional)") },
+                    label = { Text(strings.bankSenderOptional) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = body,
                     onValueChange = { body = it },
-                    label = { Text("Bank SMS or Alert Text") },
-                    placeholder = { Text("e.g. Spent $42.50 at Whole Foods on card ending 4821") },
+                    label = { Text(strings.smsBodyLabel) },
+                    placeholder = { Text(strings.smsBodyPlaceholder) },
                     minLines = 3,
                     maxLines = 5,
                     modifier = Modifier
@@ -88,11 +90,11 @@ fun ImportBankSmsDialog(
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("import_sms_confirm_button")
             ) {
-                Text("Import")
+                Text(strings.importAction)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(strings.cancelAction) }
         }
     )
 }
@@ -102,6 +104,7 @@ fun AddTransactionDialog(
     onDismiss: () -> Unit,
     onSave: (title: String, amount: Double, type: TransactionType, category: String, bankName: String) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var title by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf("") }
     var type by remember { mutableStateOf(TransactionType.EXPENSE) }
@@ -110,7 +113,7 @@ fun AddTransactionDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Transaction") },
+        title = { Text(strings.addTransactionTitle) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -118,20 +121,21 @@ fun AddTransactionDialog(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TransactionType.entries.forEach { option ->
+                        val typeLabel = if (option == TransactionType.EXPENSE) strings.expensesLabel else strings.incomeLabel
                         FilterChip(
                             selected = type == option,
                             onClick = {
                                 type = option
                                 if (option == TransactionType.INCOME) category = "Salary"
                             },
-                            label = { Text(option.name.lowercase().replaceFirstChar { it.uppercase() }) }
+                            label = { Text(typeLabel) }
                         )
                     }
                 }
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Merchant or Description") },
+                    label = { Text(strings.merchantLabel) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -140,7 +144,7 @@ fun AddTransactionDialog(
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it },
-                    label = { Text("Amount ($)") },
+                    label = { Text(strings.amountLabel) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier
@@ -150,11 +154,11 @@ fun AddTransactionDialog(
                 OutlinedTextField(
                     value = bankName,
                     onValueChange = { bankName = it },
-                    label = { Text("Account / Card (optional)") },
+                    label = { Text(strings.accountOptionalLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text("Category", style = MaterialTheme.typography.labelMedium)
+                Text(strings.categoryLabel, style = MaterialTheme.typography.labelMedium)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -163,7 +167,7 @@ fun AddTransactionDialog(
                         FilterChip(
                             selected = category == cat,
                             onClick = { category = cat },
-                            label = { Text(cat) }
+                            label = { Text(strings.localizeCategory(cat)) }
                         )
                     }
                 }
@@ -180,11 +184,11 @@ fun AddTransactionDialog(
                 },
                 modifier = Modifier.testTag("save_tx_confirm_button")
             ) {
-                Text("Save")
+                Text(strings.saveAction)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(strings.cancelAction) }
         }
     )
 }
@@ -195,20 +199,26 @@ fun BudgetEditorDialog(
     onDismiss: () -> Unit,
     onSave: (category: String, limitAmount: Double, thresholdPct: Int) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var category by remember { mutableStateOf(existing?.category ?: "Food") }
     var limitText by remember { mutableStateOf(existing?.limitAmount?.toString() ?: "500") }
     var threshold by remember { mutableFloatStateOf((existing?.alertThresholdPct ?: 80).toFloat()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existing == null) "Set Category Limit" else "Edit ${existing.category} Limit") },
+        title = {
+            Text(
+                if (existing == null) strings.setCategoryLimitTitle
+                else "${strings.editLimitTitlePrefix} ${strings.localizeCategory(existing.category)}"
+            )
+        },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (existing == null) {
-                    Text("Category", style = MaterialTheme.typography.labelMedium)
+                    Text(strings.categoryLabel, style = MaterialTheme.typography.labelMedium)
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -217,7 +227,7 @@ fun BudgetEditorDialog(
                             FilterChip(
                                 selected = category == cat,
                                 onClick = { category = cat },
-                                label = { Text(cat) }
+                                label = { Text(strings.localizeCategory(cat)) }
                             )
                         }
                     }
@@ -225,7 +235,7 @@ fun BudgetEditorDialog(
                 OutlinedTextField(
                     value = limitText,
                     onValueChange = { limitText = it },
-                    label = { Text("Monthly Limit ($)") },
+                    label = { Text(strings.monthlyLimitLabel) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier
@@ -234,7 +244,7 @@ fun BudgetEditorDialog(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Alert Threshold: ${threshold.toInt()}%",
+                    text = "${strings.alertThresholdLabel} ${threshold.toInt()}%",
                     style = MaterialTheme.typography.labelMedium
                 )
                 Slider(
@@ -255,11 +265,11 @@ fun BudgetEditorDialog(
                 },
                 modifier = Modifier.testTag("save_budget_confirm_button")
             ) {
-                Text("Save Limit")
+                Text(strings.saveLimitAction)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(strings.cancelAction) }
         }
     )
 }
@@ -277,6 +287,7 @@ fun ReminderEditorDialog(
         cadence: ReminderCadence
     ) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var title by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf("") }
     var counterparty by remember { mutableStateOf("") }
@@ -287,7 +298,7 @@ fun ReminderEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Schedule Payment Reminder") },
+        title = { Text(strings.scheduleReminderTitle) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -295,20 +306,21 @@ fun ReminderEditorDialog(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ReminderKind.entries.forEach { option ->
+                        val kindLabel = if (option == ReminderKind.DEBT) strings.debtKind else strings.recurringKind
                         FilterChip(
                             selected = kind == option,
                             onClick = {
                                 kind = option
                                 category = if (option == ReminderKind.DEBT) "Debt" else "Bills"
                             },
-                            label = { Text(option.name.lowercase().replaceFirstChar { it.uppercase() }) }
+                            label = { Text(kindLabel) }
                         )
                     }
                 }
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Payment Title (e.g. Car Loan, Netflix)") },
+                    label = { Text(strings.paymentTitleLabel) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -317,7 +329,7 @@ fun ReminderEditorDialog(
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it },
-                    label = { Text("Amount Due ($)") },
+                    label = { Text(strings.amountDueLabel) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier
@@ -327,19 +339,19 @@ fun ReminderEditorDialog(
                 OutlinedTextField(
                     value = counterparty,
                     onValueChange = { counterparty = it },
-                    label = { Text("Bank / Provider (optional)") },
+                    label = { Text(strings.providerOptionalLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = daysText,
                     onValueChange = { daysText = it },
-                    label = { Text("Due in how many days? (0 = today)") },
+                    label = { Text(strings.dueInDaysLabel) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text("Recurrence", style = MaterialTheme.typography.labelMedium)
+                Text(strings.recurrenceLabel, style = MaterialTheme.typography.labelMedium)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -366,11 +378,11 @@ fun ReminderEditorDialog(
                 },
                 modifier = Modifier.testTag("save_reminder_confirm_button")
             ) {
-                Text("Schedule")
+                Text(strings.scheduleAction)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(strings.cancelAction) }
         }
     )
 }

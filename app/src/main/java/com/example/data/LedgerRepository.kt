@@ -175,6 +175,12 @@ class LedgerRepository(
         return remote.deleteReminder(reminderId)
     }
 
+    suspend fun deleteAllUserData(userId: String): Result<Unit> {
+        val remoteRes = remote.deleteAllUserData(userId)
+        dao.clearAllUserData(userId)
+        return remoteRes
+    }
+
     private suspend fun evaluateCategoryAlert(
         userId: String,
         category: String,

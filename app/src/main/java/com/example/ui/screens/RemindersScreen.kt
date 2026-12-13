@@ -36,6 +36,7 @@ import com.example.core.PaymentReminder
 import com.example.core.ReminderEvaluation
 import com.example.core.ReminderKind
 import com.example.ui.components.formatCurrency
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.MonoFontFamily
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -49,6 +50,7 @@ fun RemindersScreen(
     onDeleteReminder: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     val upcomingTotal = evaluations.filter { !it.reminder.paid }.sumOf { it.reminder.amount }
 
     LazyColumn(
@@ -75,12 +77,12 @@ fun RemindersScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Debt & Recurring Bills",
+                                text = strings.debtAndRecurring,
                                 style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "${formatCurrency(upcomingTotal)} unpaid upcoming",
+                                text = "${formatCurrency(upcomingTotal)} ${strings.unpaidUpcomingSuffix}",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontFamily = MonoFontFamily),
                                 color = MaterialTheme.colorScheme.secondary
                             )
@@ -92,7 +94,7 @@ fun RemindersScreen(
                         ) {
                             Icon(Icons.Filled.Add, contentDescription = null)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Add")
+                            Text(strings.addButton)
                         }
                     }
                 }
@@ -109,7 +111,7 @@ fun RemindersScreen(
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
                 ) {
                     Text(
-                        text = "No debt due dates or recurring subscriptions scheduled yet. Add a reminder or parse a bank statement SMS.",
+                        text = strings.noRemindersYet,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(20.dp)
@@ -136,6 +138,7 @@ private fun ReminderCard(
     onTogglePaid: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val rem = evaluation.reminder
     val dateFormat = remember { SimpleDateFormat("MMM d, yyyy", Locale.US) }
     val statusBadgeColor = when {
@@ -151,11 +154,11 @@ private fun ReminderCard(
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val dueLabel = when {
-        rem.paid -> "PAID"
-        evaluation.daysRemaining < 0 -> "OVERDUE ${-evaluation.daysRemaining}D"
-        evaluation.daysRemaining == 0 -> "DUE TODAY"
-        evaluation.daysRemaining == 1 -> "DUE TOMORROW"
-        else -> "IN ${evaluation.daysRemaining}D"
+        rem.paid -> strings.paidTag
+        evaluation.daysRemaining < 0 -> "${strings.overdueByPrefix} ${-evaluation.daysRemaining}${strings.daysUnit}"
+        evaluation.daysRemaining == 0 -> strings.dueToday
+        evaluation.daysRemaining == 1 -> strings.dueTomorrow
+        else -> "${strings.dueInPrefix} ${evaluation.daysRemaining}${strings.daysUnit}"
     }
 
     Surface(
@@ -199,7 +202,7 @@ private fun ReminderCard(
                         )
                     }
                 }
-                val kindLabel = if (rem.kind == ReminderKind.DEBT) "Debt" else "Recurring"
+                val kindLabel = if (rem.kind == ReminderKind.DEBT) strings.debtKind else strings.recurringKind
                 val party = if (rem.counterparty.isNotBlank()) " • ${rem.counterparty}" else ""
                 Text(
                     text = "$kindLabel • ${rem.cadence.name.lowercase().replaceFirstChar { it.uppercase() }}$party",
@@ -207,7 +210,7 @@ private fun ReminderCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "Due ${dateFormat.format(Date(rem.dueDayMillis))}",
+                    text = "${strings.duePrefix} ${dateFormat.format(Date(rem.dueDayMillis))}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

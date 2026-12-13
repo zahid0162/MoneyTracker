@@ -67,4 +67,20 @@ interface LedgerDao {
 
     @Query("DELETE FROM reminders WHERE id = :id")
     suspend fun deleteReminderById(id: String)
+
+    @Query("DELETE FROM transactions WHERE userId = :userId")
+    suspend fun deleteAllTransactionsForUser(userId: String)
+
+    @Query("DELETE FROM category_budgets WHERE userId = :userId")
+    suspend fun deleteAllBudgetsForUser(userId: String)
+
+    @Query("DELETE FROM reminders WHERE userId = :userId")
+    suspend fun deleteAllRemindersForUser(userId: String)
+
+    @androidx.room.Transaction
+    suspend fun clearAllUserData(userId: String) {
+        deleteAllTransactionsForUser(userId)
+        deleteAllBudgetsForUser(userId)
+        deleteAllRemindersForUser(userId)
+    }
 }
