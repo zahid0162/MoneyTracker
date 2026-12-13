@@ -1,0 +1,199 @@
+{
+  "entities": {
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A parsed bank SMS, notification, or manually entered financial transaction.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "title": {
+          "type": "string",
+          "description": "Merchant name or transaction description."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive transaction amount."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["EXPENSE", "INCOME", "TRANSFER"],
+          "description": "Transaction direction."
+        },
+        "category": {
+          "type": "string",
+          "description": "Spending or income category name."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["SMS", "NOTIFICATION", "MANUAL"],
+          "description": "Ingestion channel."
+        },
+        "bankName": {
+          "type": "string",
+          "description": "Detected bank or card issuer name."
+        },
+        "accountLast4": {
+          "type": "string",
+          "description": "Last 4 digits of account or card if available."
+        },
+        "rawMessage": {
+          "type": "string",
+          "description": "Optional original SMS or notification text snippet."
+        },
+        "occurredAtMillis": {
+          "type": "integer",
+          "description": "Transaction timestamp in epoch milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "amount",
+        "type",
+        "category",
+        "source",
+        "bankName",
+        "accountLast4",
+        "occurredAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CategoryBudget": {
+      "title": "CategoryBudget",
+      "description": "Monthly spending limit and alert threshold for a spending category.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "category": {
+          "type": "string",
+          "description": "Category name."
+        },
+        "limitAmount": {
+          "type": "number",
+          "description": "Monthly budget cap amount."
+        },
+        "alertThresholdPct": {
+          "type": "integer",
+          "description": "Percentage (1-100) at which warning alerts trigger."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "category",
+        "limitAmount",
+        "alertThresholdPct",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "Debt due-date or upcoming recurring payment reminder.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "title": {
+          "type": "string",
+          "description": "Debt or subscription label."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["DEBT", "RECURRING"],
+          "description": "Whether this is a debt due date or recurring payment."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Payment amount due."
+        },
+        "category": {
+          "type": "string",
+          "description": "Associated category."
+        },
+        "counterparty": {
+          "type": "string",
+          "description": "Lender, bank, or subscription provider."
+        },
+        "dueDayMillis": {
+          "type": "integer",
+          "description": "Next due date in epoch milliseconds."
+        },
+        "cadence": {
+          "type": "string",
+          "enum": ["ONCE", "WEEKLY", "MONTHLY", "YEARLY"],
+          "description": "Recurrence frequency."
+        },
+        "paid": {
+          "type": "boolean",
+          "description": "Whether the current cycle is marked paid."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "kind",
+        "amount",
+        "category",
+        "counterparty",
+        "dueDayMillis",
+        "cadence",
+        "paid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "User-owned parsed and manual financial transactions."
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/CategoryBudget" },
+      "description": "User-owned category spending limits."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/Reminder" },
+      "description": "User-owned debt due dates and recurring payment reminders."
+    }
+  }
+}

@@ -1,0 +1,164 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL PRIMITIVE HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isPositiveNumber(val) {
+      return (val is int || val is float) && val > 0 && val <= 1000000000;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidTransaction(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             isPositiveNumber(data.amount) &&
+             data.type in ['EXPENSE', 'INCOME', 'TRANSFER'] &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.source in ['SMS', 'NOTIFICATION', 'MANUAL'] &&
+             data.bankName is string && data.bankName.size() <= 60 &&
+             data.accountLast4 is string && data.accountLast4.size() <= 10 &&
+             (!('rawMessage' in data) || (data.rawMessage is string && data.rawMessage.size() <= 1000)) &&
+             data.occurredAtMillis is int && data.occurredAtMillis > 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCategoryBudget(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             isPositiveNumber(data.limitAmount) &&
+             data.alertThresholdPct is int && data.alertThresholdPct >= 1 && data.alertThresholdPct <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReminder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.kind in ['DEBT', 'RECURRING'] &&
+             isPositiveNumber(data.amount) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.counterparty is string && data.counterparty.size() <= 80 &&
+             data.dueDayMillis is int && data.dueDayMillis > 0 &&
+             data.cadence in ['ONCE', 'WEEKLY', 'MONTHLY', 'YEARLY'] &&
+             data.paid is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- USER-SCOPED SUBCOLLECTIONS ---
+    match /users/{userId}/transactions/{txId} {
+      allow get: if isOwner(userId) && isValidId(txId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(txId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'amount', 'type', 'category',
+                         'source', 'bankName', 'accountLast4', 'occurredAtMillis',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'amount', 'type', 'category',
+                         'source', 'bankName', 'accountLast4', 'rawMessage',
+                         'occurredAtMillis', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTransaction(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(txId) &&
+                       isValidTransaction(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'amount', 'type', 'category', 'bankName',
+                         'accountLast4', 'rawMessage', 'occurredAtMillis', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(txId);
+    }
+
+    match /users/{userId}/budgets/{budgetId} {
+      allow get: if isOwner(userId) && isValidId(budgetId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(budgetId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'category', 'limitAmount', 'alertThresholdPct',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'category', 'limitAmount', 'alertThresholdPct',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCategoryBudget(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(budgetId) &&
+                       isValidCategoryBudget(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'category', 'limitAmount', 'alertThresholdPct', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(budgetId);
+    }
+
+    match /users/{userId}/reminders/{reminderId} {
+      allow get: if isOwner(userId) && isValidId(reminderId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(reminderId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'kind', 'amount', 'category',
+                         'counterparty', 'dueDayMillis', 'cadence', 'paid',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'kind', 'amount', 'category',
+                         'counterparty', 'dueDayMillis', 'cadence', 'paid',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidReminder(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(reminderId) &&
+                       isValidReminder(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'kind', 'amount', 'category', 'counterparty',
+                         'dueDayMillis', 'cadence', 'paid', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(reminderId);
+    }
+  }
+}

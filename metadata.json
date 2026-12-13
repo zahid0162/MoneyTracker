@@ -1,0 +1,6 @@
+{
+  "name": "MoneyTrack",
+  "description": "Smart expense tracker with bank SMS transaction parsing, spending analytics, category budget alerts, debt and recurring reminders, local SQLite storage, and Firebase cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
