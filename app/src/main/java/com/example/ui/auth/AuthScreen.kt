@@ -151,7 +151,7 @@ fun AuthScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
-                                text = "Local Vault + Cloud Sync",
+                                text = "Smart Expense Tracker",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -185,8 +185,8 @@ fun AuthScreen(
                     )
                     FeatureRow(
                         icon = Icons.Filled.Shield,
-                        title = "Dual Local & Firebase Storage",
-                        subtitle = "Encrypted on-device SQLite cache synced to your private Firestore."
+                        title = "Private & Secure Cloud Sync",
+                        subtitle = "Transactions are stored safely on your device and backed up to your account."
                     )
                 }
 

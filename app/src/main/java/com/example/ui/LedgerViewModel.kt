@@ -103,7 +103,7 @@ class LedgerViewModel(
                     val rootError = firestoreError ?: error
                     Log.w(TAG, "Cloud sync stream interrupted", rootError)
                     _isCloudSynced.value = false
-                    _syncError.value = rootError.localizedMessage ?: "Cloud sync unavailable; using local vault."
+                    _syncError.value = "Working offline — your data is saved locally and will sync automatically."
                 }
                 .collect {
                     _isCloudSynced.value = true
@@ -282,16 +282,17 @@ class LedgerViewModel(
         }
     }
 
-    fun sendDueRemindersCheck(context: Context) {
+    fun sendDueRemindersCheck(context: Context, quietIfEmpty: Boolean = false) {
         val state = uiState.value as? LedgerUiState.Ready ?: return
         val urgent = state.summary.reminderEvaluations.filter { it.isOverdue || it.isDueSoon }
         if (urgent.isEmpty()) {
-            _toastEvents.tryEmit("No overdue or upcoming payments within 5 days.")
+            if (!quietIfEmpty) {
+                _toastEvents.tryEmit("No overdue or upcoming payments within 5 days.")
+            }
         } else {
             urgent.forEach { eval ->
                 NotificationHelper.showReminderDue(context, eval.reminder, eval.daysRemaining)
             }
-            _toastEvents.tryEmit("Dispatched ${urgent.size} due-date notification alert(s).")
         }
     }
 

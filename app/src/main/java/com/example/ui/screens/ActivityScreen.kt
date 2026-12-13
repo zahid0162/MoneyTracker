@@ -71,7 +71,7 @@ private enum class ActivityFilter(val label: String) {
 fun ActivityScreen(
     transactions: List<LedgerTransaction>,
     onDeleteTransaction: (String) -> Unit,
-    onOpenSmsSimulator: () -> Unit,
+    onOpenImportSms: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var query by remember { mutableStateOf("") }
@@ -160,16 +160,16 @@ fun ActivityScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Incoming bank SMS alerts are parsed automatically. Try testing a bank SMS payload right now.",
+                            text = "Incoming bank SMS alerts are captured automatically, or you can paste a bank message to import it now.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Button(
-                            onClick = onOpenSmsSimulator,
+                            onClick = onOpenImportSms,
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.testTag("empty_activity_test_sms")
+                            modifier = Modifier.testTag("empty_activity_import_sms")
                         ) {
-                            Text("Test Bank SMS Parser")
+                            Text("Import from SMS")
                         }
                     }
                 }

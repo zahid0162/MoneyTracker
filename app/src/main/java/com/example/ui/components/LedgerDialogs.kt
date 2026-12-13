@@ -17,7 +17,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,78 +36,59 @@ import com.example.core.ReminderKind
 import com.example.core.TransactionType
 
 @Composable
-fun SmsSimulatorDialog(
+fun ImportBankSmsDialog(
     onDismiss: () -> Unit,
     onParseSms: (sender: String, body: String) -> Unit
 ) {
-    var sender by remember { mutableStateOf("CHASE") }
-    var body by remember {
-        mutableStateOf("Chase: You spent $84.20 at Whole Foods Market on card ending 4821.")
-    }
-
-    val samples = listOf(
-        "Card Expense" to ("CHASE" to "Chase: You spent $84.20 at Whole Foods Market on card ending 4821."),
-        "UPI Debit" to ("HDFCBK" to "HDFC Bank: Rs.1,450.00 debited via UPI to Uber Rides on acct xx3190."),
-        "Salary Credit" to ("PAYROLL" to "Employer Payroll: $3,250.00 credited to acct xx9012."),
-        "Debt Due Notice" to ("CITI" to "Citibank: Your statement balance of $450.00 is due in 3 days.")
-    )
+    var sender by remember { mutableStateOf("") }
+    var body by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Parse Bank SMS") },
+        title = { Text("Import Bank Message") },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Tap a sample or paste any bank SMS notification to test live parsing:",
+                    text = "Paste a bank SMS or payment alert to extract the transaction or due-date reminder automatically.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    samples.forEach { (label, pair) ->
-                        SuggestionChip(
-                            onClick = {
-                                sender = pair.first
-                                body = pair.second
-                            },
-                            label = { Text(label) }
-                        )
-                    }
-                }
                 OutlinedTextField(
                     value = sender,
                     onValueChange = { sender = it },
-                    label = { Text("Sender ID / Bank") },
+                    label = { Text("Bank / Sender (optional)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = body,
                     onValueChange = { body = it },
-                    label = { Text("SMS Message Body") },
+                    label = { Text("Bank SMS or Alert Text") },
+                    placeholder = { Text("e.g. Spent $42.50 at Whole Foods on card ending 4821") },
                     minLines = 3,
                     maxLines = 5,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("sms_simulator_body_input")
+                        .testTag("sms_import_body_input")
                 )
             }
         },
         confirmButton = {
             Button(
                 onClick = {
-                    onParseSms(sender, body)
-                    onDismiss()
+                    if (body.isNotBlank()) {
+                        onParseSms(sender, body)
+                        onDismiss()
+                    }
                 },
+                enabled = body.isNotBlank(),
                 shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.testTag("parse_sms_confirm_button")
+                modifier = Modifier.testTag("import_sms_confirm_button")
             ) {
-                Text("Parse & Save")
+                Text("Import")
             }
         },
         dismissButton = {

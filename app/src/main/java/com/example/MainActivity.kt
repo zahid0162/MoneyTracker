@@ -97,8 +97,8 @@ import com.example.ui.auth.AuthScreen
 import com.example.ui.auth.signOutUser
 import com.example.ui.components.AddTransactionDialog
 import com.example.ui.components.BudgetEditorDialog
+import com.example.ui.components.ImportBankSmsDialog
 import com.example.ui.components.ReminderEditorDialog
-import com.example.ui.components.SmsSimulatorDialog
 import com.example.ui.screens.ActivityScreen
 import com.example.ui.screens.BudgetsScreen
 import com.example.ui.screens.OverviewScreen
@@ -240,7 +240,7 @@ private fun LedgerMainShell(
     }
 
     var selectedTab by remember { mutableStateOf(MainTab.OVERVIEW) }
-    var showSmsSimulator by remember { mutableStateOf(false) }
+    var showImportSmsDialog by remember { mutableStateOf(false) }
     var showAddTransaction by remember { mutableStateOf(false) }
     var editingBudget by remember { mutableStateOf<CategoryBudget?>(null) }
     var showBudgetDialog by remember { mutableStateOf(false) }
@@ -304,12 +304,12 @@ private fun LedgerMainShell(
                             }
                         }
                         IconButton(
-                            onClick = { showSmsSimulator = true },
-                            modifier = Modifier.testTag("top_sms_simulator_button")
+                            onClick = { showImportSmsDialog = true },
+                            modifier = Modifier.testTag("top_import_sms_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Sms,
-                                contentDescription = "Parse bank SMS"
+                                contentDescription = "Import bank SMS"
                             )
                         }
                         IconButton(
@@ -462,7 +462,7 @@ private fun LedgerMainShell(
                                                 Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                                             )
                                         },
-                                        onOpenSmsSimulator = { showSmsSimulator = true },
+                                        onOpenImportSms = { showImportSmsDialog = true },
                                         onNavigateToBudgets = { selectedTab = MainTab.BUDGETS },
                                         onNavigateToReminders = { selectedTab = MainTab.REMINDERS },
                                         onNavigateToActivity = { selectedTab = MainTab.ACTIVITY }
@@ -471,7 +471,7 @@ private fun LedgerMainShell(
                                     MainTab.ACTIVITY -> ActivityScreen(
                                         transactions = state.transactions,
                                         onDeleteTransaction = { viewModel.deleteTransaction(it) },
-                                        onOpenSmsSimulator = { showSmsSimulator = true }
+                                        onOpenImportSms = { showImportSmsDialog = true }
                                     )
 
                                     MainTab.BUDGETS -> BudgetsScreen(
@@ -487,8 +487,7 @@ private fun LedgerMainShell(
                                         evaluations = state.summary.reminderEvaluations,
                                         onAddReminder = { showReminderDialog = true },
                                         onTogglePaid = { viewModel.toggleReminderPaid(it) },
-                                        onDeleteReminder = { viewModel.deleteReminder(it) },
-                                        onSendAlertsNow = { viewModel.sendDueRemindersCheck(context) }
+                                        onDeleteReminder = { viewModel.deleteReminder(it) }
                                     )
                                 }
                             }
@@ -499,9 +498,15 @@ private fun LedgerMainShell(
         }
     }
 
-    if (showSmsSimulator) {
-        SmsSimulatorDialog(
-            onDismiss = { showSmsSimulator = false },
+    LaunchedEffect(uiState is LedgerUiState.Ready) {
+        if (uiState is LedgerUiState.Ready) {
+            viewModel.sendDueRemindersCheck(context, quietIfEmpty = true)
+        }
+    }
+
+    if (showImportSmsDialog) {
+        ImportBankSmsDialog(
+            onDismiss = { showImportSmsDialog = false },
             onParseSms = { sender, body ->
                 viewModel.ingestBankMessage(
                     context = context,

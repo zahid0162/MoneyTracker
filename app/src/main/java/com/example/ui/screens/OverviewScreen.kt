@@ -57,7 +57,7 @@ fun OverviewScreen(
     notificationListenerEnabled: Boolean,
     onRequestSmsPermissions: () -> Unit,
     onOpenNotificationListenerSettings: () -> Unit,
-    onOpenSmsSimulator: () -> Unit,
+    onOpenImportSms: () -> Unit,
     onNavigateToBudgets: () -> Unit,
     onNavigateToReminders: () -> Unit,
     onNavigateToActivity: () -> Unit,
@@ -267,7 +267,7 @@ fun OverviewScreen(
                             }
                         }
                         Button(
-                            onClick = onOpenSmsSimulator,
+                            onClick = onOpenImportSms,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -275,9 +275,9 @@ fun OverviewScreen(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .testTag("test_sms_parser_button")
+                                .testTag("import_sms_button")
                         ) {
-                            Text("Test SMS", maxLines = 1)
+                            Text("Import SMS", maxLines = 1)
                         }
                     }
                 }
@@ -363,7 +363,7 @@ fun OverviewScreen(
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
                 ) {
                     Text(
-                        text = "No transactions captured yet. Enable SMS listener or tap \"Test SMS\" above to parse a bank alert.",
+                        text = "No transactions captured yet. Enable automatic SMS capture or tap + to add your first transaction.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp)

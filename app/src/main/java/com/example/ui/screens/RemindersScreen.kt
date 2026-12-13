@@ -17,13 +17,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,7 +47,6 @@ fun RemindersScreen(
     onAddReminder: () -> Unit,
     onTogglePaid: (PaymentReminder) -> Unit,
     onDeleteReminder: (String) -> Unit,
-    onSendAlertsNow: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val upcomingTotal = evaluations.filter { !it.reminder.paid }.sumOf { it.reminder.amount }
@@ -97,18 +94,6 @@ fun RemindersScreen(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Add")
                         }
-                    }
-
-                    OutlinedButton(
-                        onClick = onSendAlertsNow,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("check_due_alerts_button")
-                    ) {
-                        Icon(Icons.Filled.NotificationsActive, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Trigger Due-Date Notification Check")
                     }
                 }
             }
